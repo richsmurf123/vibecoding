@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="중앙고등학교 개인 진학 포트폴리오">
+  <title>중앙고등학교 바이브코딩 시작! - 개인 진학 포트폴리오</title>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --accent: #4f46e5;
+      --text: #0f172a;
+    }
+    html { scroll-behavior: smooth; }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      background: var(--background);
+      color: var(--text);
+      font-family: "Pretendard", "Noto Sans KR", sans-serif;
+      line-height: 1.6;
+    }
+    body.dark {
+      --background: #0f172a;
+      --card: #1e293b;
+      --text: #e2e8f0;
+    }
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 24px;
+      background: var(--card);
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .logo { color: var(--text); font-weight: 700; text-decoration: none; }
+    .nav-right, .menu { display: flex; align-items: center; }
+    .menu { gap: 20px; }
+    .menu a { color: var(--text); text-decoration: none; }
+    .theme-button {
+      margin-left: 16px;
+      padding: 8px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+    }
+    section[id] { scroll-margin-top: 72px; }
+    .hero {
+      min-height: 420px;
+      display: grid;
+      place-items: center;
+      padding: 64px 24px;
+      background: linear-gradient(135deg, #eef2ff, #e0f2fe);
+      text-align: center;
+    }
+    .hero-content { max-width: 760px; }
+    .badge {
+      display: inline-block;
+      margin-bottom: 16px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--card);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    body.dark .badge { color: #172554; }
+    .hero h1 { margin: 0 0 16px; font-size: clamp(28px, 5vw, 44px); }
+    .hero-actions { display: flex; justify-content: center; gap: 12px; }
+    .button {
+      padding: 12px 20px;
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .button:hover { transform: translateY(-4px); box-shadow: 0 8px 20px rgba(79,70,229,.25); }
+    .button.secondary { background: var(--card); color: var(--accent); }
+    .about, .stats { max-width: 1100px; margin: 32px auto; }
+    .about-grid, .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+    .stats-grid { grid-template-columns: repeat(3, 1fr); }
+    .card {
+      padding: 24px;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      background: var(--card);
+    }
+    .keyword {
+      display: inline-block;
+      margin: 8px 4px 0 0;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: var(--accent);
+    }
+    .stat-card { text-align: center; }
+    .stat-card strong { display: block; color: var(--accent); font-size: 28px; }
+  </style>
+</head>
+<body>
+  <nav class="navbar" aria-label="주요 메뉴">
+    <a class="logo" href="#">중앙고 포트폴리오</a>
+    <div class="nav-right">
+      <div class="menu">
+        <a href="#about">소개</a>
+        <a href="#projects">프로젝트</a>
+        <a href="#진로로드맵">진로로드맵</a>
+        <a href="#독서탐구">독서탐구</a>
+        <a href="#활동기록">활동기록</a>
+      </div>
+      <button class="theme-button" id="themeButton" type="button">🌙 다크모드</button>
+    </div>
+  </nav>
+  <section class="hero">
+    <div class="hero-content">
+      <span class="badge">중앙고등학교 바이브코딩 시작!</span>
+      <h1>[홍길동]의 진로·탐구 포트폴리오</h1>
+      <p>데이터와 코딩으로 사회 문제를 해결하는 예비 공학도</p>
+      <div class="hero-actions">
+        <a class="button" href="#projects">프로젝트 보기</a>
+        <a class="button secondary" href="#about">자기소개 요약</a>
+      </div>
+    </div>
+  </section>
+  <main>
+    <section class="about" id="about">
+      <div class="about-grid">
+        <article class="card">
+          <h2>나의 진로 비전 &amp; 지원 동기</h2>
+          <p>데이터와 코딩을 활용해 사회 문제를 해결하는 예비 공학자가 되는 것이 목표입니다. 탐구와 협업 과정에서 기술을 사람과 사회에 도움이 되도록 활용하는 경험을 쌓고 있습니다.</p>
+        </article>
+        <article class="card">
+          <h2>진로 요약</h2>
+          <p><strong>희망 계열</strong> · 공학 계열</p>
+          <p><strong>핵심 관심사</strong> · 데이터와 사회 문제 해결</p>
+          <p><strong>대표 기술</strong> · 코딩과 데이터 분석</p>
+          <span class="keyword">#문제해결</span>
+          <span class="keyword">#데이터분석</span>
+          <span class="keyword">#협업</span>
+        </article>
+      </div>
+    </section>
+    <section class="stats" aria-label="포트폴리오 통계">
+      <div class="stats-grid">
+        <article class="card stat-card"><strong>4건</strong>수행 프로젝트</article>
+        <article class="card stat-card"><strong>6편</strong>심화 탐구 보고서</article>
+        <article class="card stat-card"><strong>12권</strong>진로 연계 독서</article>
+      </div>
+    </section>
+    <section id="projects"></section>
+  </main>
+  <footer>
+    <small>&copy; 2026 중앙고등학교</small>
+  </footer>
+  <script>
+    const themeButton = document.getElementById('themeButton');
+    themeButton.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+    });
+  </script>
+</body>
+</html>
