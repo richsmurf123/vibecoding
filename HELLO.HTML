@@ -10,8 +10,8 @@
       min-height: 100vh;
       display: grid;
       place-items: center;
-      background: #2ebe3c;
-      color: rgb(185, 51, 122);
+      background: #10b4e1;
+      color: rgb(239, 139, 219);
       text-align: center;
     }
   </style>
@@ -20,10 +20,19 @@
   <main>
     <h1>중앙고등학교 반반xx 시작!</h1>
     <p>내 이름: [조형진]</p>
-    <button type="button" onclick="document.getElementById('message').textContent='오늘도 1% 성장!'">
-      오늘의 각오
-    </button>
-    <p id="message"></p>
+ <button type="button" id="resolveButton">오늘의 각오</button>
+<p id="count">누른 횟수: 0회</p>
+<p id="message"></p>
+
+<script>
+  let count = 0;
+  const button = document.getElementById('resolveButton');
+
+  button.addEventListener('click', () => {
+    count += 1;
+    document.getElementById('count').textContent = `누른 횟수: ${count}회`;
+  });
+</script>
   </main>
 </body>
 </html>
