@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>사다리타기 &amp; 룰렛 선발</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { position: relative; min-height: 100vh; margin: 0; padding: 28px 14px; overflow-x: hidden; background: radial-gradient(circle at top, #293754, #1a263c 60%, #111827); color: #17324d; font-family: "Malangmalang", "말랑체", "Malang", "Malgun Gothic", system-ui, sans-serif; }
+    #ambientBackground { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: #101629; opacity: 0; transition: opacity .65s ease; pointer-events: none; }
+    #ambientBackground.visible { opacity: 1; }
+    #ambientBackground[hidden] { display: none; }
+    #ambientVideo { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+    main { position: relative; z-index: 1; width: min(900px, 100%); margin: auto; }
+    header { margin-bottom: 22px; text-align: center; }
+    h1 { margin: 0; font-size: clamp(28px, 6vw, 42px); }
+    header p { color: #36536b; }
+    .panel { padding: clamp(18px, 4vw, 30px); border: 2px solid #75c9e8; border-radius: 22px; background: #ffffffed; box-shadow: 0 20px 55px #31566b35; backdrop-filter: blur(12px); }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 22px 0; padding: 6px; border-radius: 14px; background: #e6f4fb; }
+    .tab { margin: 0; padding: 12px; border: 1px solid transparent; background: transparent; box-shadow: none; color: #36536b; }
+    .tab.active { border-color: #f4c542; background: #4aa9dc; color: white; }
+    .tab:hover:not(:disabled) { transform: none; filter: brightness(1.15); }
+    .mode[hidden], #stage[hidden], #result[hidden] { display: none; }
+    label { display: block; margin: 14px 0 7px; font-weight: 700; }
+    textarea, input { width: 100%; padding: 12px; border: 1px solid #9fc9d8; border-radius: 10px; background: #fff; color: #17324d; font: inherit; }
+    textarea { min-height: 120px; resize: vertical; }
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: end; }
+    .controls label { margin-top: 0; }
+    .count-display { display: flex; align-items: center; min-height: 46px; padding: 12px; border: 1px solid #9fc9d8; border-radius: 10px; background: #f2fbff; color: #17324d; font-weight: 800; }
+    .hint { margin: 7px 0; color: #526b7e; font-size: 13px; }
+    button { width: 100%; margin-top: 16px; padding: 14px; border: 0; border-radius: 11px; background: linear-gradient(100deg, #f4c542, #f26b5b); color: #17324d; font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; box-shadow: 0 8px 26px #e99a3d55; transition: transform .2s, filter .2s; }
+    button:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.12); }
+    button:disabled { cursor: wait; opacity: .7; }
+    :focus-visible { outline: 3px solid #fbbf24; outline-offset: 3px; }
+    #message { min-height: 1.5em; color: #b42332; }
+    #stage, #result { margin-top: 24px; }
+    #result { position: relative; overflow: hidden; padding: 22px; border: 2px solid #f4c542; border-radius: 18px; background: #ffffffd9; animation: congratulate .7s ease-out both; }
+    #result h2 { color: #234f70; text-align: center; font-size: clamp(26px, 5vw, 36px); }
+    #result h2, .winner-list { position: relative; z-index: 1; }
+    .confetti { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+    .confetti i { position: absolute; top: 36%; left: 50%; width: 9px; height: 14px; border-radius: 2px; background: var(--color); animation: burst 1.7s cubic-bezier(.15, .7, .2, 1) var(--delay) both; }
+    .congrats-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; color: rgba(255, 255, 255, .6); font-size: clamp(48px, 11vw, 112px); font-weight: 900; text-align: center; text-shadow: 0 8px 40px #000b; pointer-events: none; }
+    .congrats-overlay[hidden] { display: none; }
+    .congrats-overlay.show { animation: congrats-pop 1.8s cubic-bezier(.2, .8, .2, 1) both; }
+    @keyframes congratulate { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes congrats-pop { 0% { opacity: 0; transform: scale(.65) rotate(-5deg); } 24% { opacity: 1; transform: scale(1.08) rotate(2deg); } 38% { transform: scale(1) rotate(0); } 100% { opacity: 0; transform: scale(1.02); } }
+    @keyframes burst { from { opacity: 1; transform: translate(0, 0) rotate(0) scale(.5); } to { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--turn)) scale(1); } }
+    .stage-title { display: flex; justify-content: space-between; align-items: center; min-height: 42px; }
+    .stage-title h2, #result h2 { margin: 0 0 12px; }
+    #countdown { color: #e26b31; font-size: 34px; font-weight: 900; text-shadow: 0 0 22px #f4c542; }
+    .ladder-scroll { overflow-x: auto; border: 1px solid #9fc9d8; border-radius: 15px; background: #f3fbff; }
+    .ladder-scroll svg { display: block; max-width: none; }
+    .wheel-frame { position: relative; width: min(460px, 100%); margin: 16px auto; }
+    #rouletteCanvas { display: block; width: 100%; height: auto; border-radius: 50%; filter: drop-shadow(0 14px 28px #0008); transform-origin: center; }
+    .wheel-pointer { position: absolute; z-index: 1; top: -8px; left: 50%; transform: translateX(-50%); color: #fbbf24; font-size: 38px; line-height: 1; filter: drop-shadow(0 2px 6px #000); }
+    #rouletteStatus { min-height: 1.6em; color: #315d78; text-align: center; font-weight: 700; }
+    .rail { stroke: #66748f; stroke-width: 3; }
+    .rung { stroke: #aab8d2; stroke-width: 3; stroke-linecap: round; }
+    .trace { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+    .trace.winner { stroke-width: 6; filter: drop-shadow(0 0 8px currentColor); }
+    .name, .bottom-label { font-weight: 800; text-anchor: middle; }
+    .name { font-size: 15px; }
+    .bottom-label { font-size: 12px; }
+    .bottom-label.winner { font-size: 14px; }
+    .winner-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; padding: 0; list-style: none; }
+    .winner-list li { padding: 15px; border: 1px solid var(--candidate-color); border-radius: 12px; background: var(--candidate-bg); color: var(--candidate-color); text-align: center; font-size: 20px; font-weight: 900; animation: pop .45s both; }
+    @keyframes pop { from { opacity: 0; transform: scale(.75) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    @media (max-width: 560px) { .controls { grid-template-columns: 1fr 1fr; gap: 10px; } body { padding: 20px 10px; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <div id="ambientBackground" aria-hidden="true" hidden>
+    <video id="ambientVideo" muted loop playsinline preload="none" tabindex="-1">
+      <source src="assets/celebration.mp4" type="video/mp4">
+    </video>
+  </div>
+  <main>
+    <header>
+      <h1>🎯 두근두근 랜덤 선발</h1>
+      <p>사다리타기와 룰렛 중 원하는 방법으로 선발하세요.</p>
+    </header>
+    <section class="panel">
+      <label for="names">참가자 이름 (한 줄에 한 명씩)</label>
+      <textarea id="names" placeholder="민지&#10;준호&#10;서연"></textarea>
+      <p class="hint">같은 이름도 각각 별도 참가자로 처리합니다. 최대 12명까지 가능해요.</p>
+      <div class="controls">
+        <div>
+          <label for="participantCount">참가 인원</label>
+          <output id="participantCount" class="count-display" for="names">0명</output>
+        </div>
+        <div>
+          <label for="count">뽑을 인원</label>
+          <input id="count" type="number" min="1" value="1" inputmode="numeric">
+        </div>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="선발 방식">
+        <button class="tab active" id="ladderTab" type="button" role="tab" aria-selected="true" aria-controls="ladderMode">🪜 사다리타기</button>
+        <button class="tab" id="rouletteTab" type="button" role="tab" aria-selected="false" aria-controls="rouletteMode" tabindex="-1">🎡 룰렛</button>
+      </nav>
+      <p id="message" role="alert" aria-live="polite"></p>
+      <section class="mode" id="ladderMode" role="tabpanel" aria-labelledby="ladderTab">
+        <button id="draw" type="button">🔥 사다리 출발!</button>
+        <section id="stage" hidden aria-label="사다리 진행">
+          <div class="stage-title"><h2>결과를 따라가는 중...</h2><span id="countdown" aria-live="polite"></span></div>
+          <div class="ladder-scroll" id="ladder"></div>
+        </section>
+      </section>
+      <section class="mode" id="rouletteMode" role="tabpanel" aria-labelledby="rouletteTab" hidden>
+        <p class="hint">색이 다른 참가자 칸이 천천히 회전해 멈춥니다. 여러 명을 뽑으면 당첨자를 제외하고 다시 돌려요.</p>
+        <div class="wheel-frame"><span class="wheel-pointer" aria-hidden="true">▼</span><canvas id="rouletteCanvas" width="500" height="500" aria-label="참가자 룰렛"></canvas></div>
+        <p id="rouletteStatus" aria-live="polite">참가자를 입력하면 룰렛을 준비합니다.</p>
+        <button id="spin" type="button">🎡 룰렛 돌리기!</button>
+      </section>
+      <section id="result" hidden aria-live="polite">
+        <h2>🎉 축하합니다! 🎉</h2>
+        <ol class="winner-list" id="winners"></ol>
+        <div class="confetti" id="confetti" aria-hidden="true"></div>
+      </section>
+    </section>
+  </main>
+  <div id="congratsOverlay" class="congrats-overlay" hidden aria-hidden="true">🎉 축하합니다! 🎉</div>
+  <script>
+    const $ = (selector) => document.querySelector(selector);
+    const svgNS = "http://www.w3.org/2000/svg";
+    const trackColors = [
+      { base: "#38bdf8", turn: "#bae6fd" }, { base: "#fb7185", turn: "#fecdd3" },
+      { base: "#a78bfa", turn: "#ddd6fe" }, { base: "#4ade80", turn: "#bbf7d0" },
+      { base: "#fbbf24", turn: "#fef08a" }, { base: "#f472b6", turn: "#fbcfe8" },
+      { base: "#2dd4bf", turn: "#99f6e4" }, { base: "#fb923c", turn: "#fed7aa" },
+      { base: "#818cf8", turn: "#c7d2fe" }, { base: "#e879f9", turn: "#f5d0fe" },
+      { base: "#84cc16", turn: "#d9f99d" }, { base: "#f87171", turn: "#fecaca" }
+    ];
+    const shuffle = (items) => {
+      const copy = [...items];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    };
+    const svgElement = (tag, attrs = {}, text = "") => {
+      const element = document.createElementNS(svgNS, tag);
+      Object.entries(attrs).forEach(([key, value]) => element.setAttribute(key, value));
+      if (text) element.textContent = text;
+      return element;
+    };
+    const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+    function hideAmbientBackground() {
+      const background = $("#ambientBackground");
+      background.classList.remove("visible");
+      const video = $("#ambientVideo");
+      video.pause();
+      if (video.readyState) video.currentTime = 0;
+      setTimeout(() => {
+        if (!background.classList.contains("visible")) background.hidden = true;
+      }, 700);
+    }
+    function showAmbientBackground() {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const background = $("#ambientBackground");
+      background.hidden = false;
+      requestAnimationFrame(() => background.classList.add("visible"));
+      $("#ambientVideo").play().catch(error => console.warn("결과 배경 영상을 재생하지 못했습니다.", error));
+    }
+    function celebrate() {
+      const layer = $("#confetti");
+      layer.replaceChildren();
+      for (let i = 0; i < 36; i++) {
+        const piece = document.createElement("i");
+        piece.style.setProperty("--dx", `${(Math.random() - 0.5) * 620}px`);
+        piece.style.setProperty("--dy", `${(Math.random() - 0.35) * 300}px`);
+        piece.style.setProperty("--turn", `${Math.random() * 720 - 360}deg`);
+        piece.style.setProperty("--delay", `${Math.random() * 0.18}s`);
+        piece.style.setProperty("--color", trackColors[i % trackColors.length].base);
+        layer.append(piece);
+      }
+      setTimeout(() => layer.replaceChildren(), 2100);
+      const overlay = $("#congratsOverlay");
+      overlay.hidden = false;
+      overlay.classList.remove("show");
+      void overlay.offsetWidth;
+      overlay.classList.add("show");
+      setTimeout(() => { overlay.hidden = true; overlay.classList.remove("show"); }, 1800);
+    }
+    async function runLadder(names, winnerCount) {
+      const columns = names.length;
+      const width = Math.max(620, columns * 112);
+      const top = 72;
+      const rowGap = 31;
+      const rows = 10;
+      const x = index => 42 + index * (width - 84) / Math.max(1, columns - 1);
+      const rungs = Array.from({ length: rows }, () => {
+        const candidates = shuffle(Array.from({ length: columns - 1 }, (_, index) => index));
+        const used = new Set();
+        const row = candidates.filter(edge => {
+          if (used.has(edge) || used.has(edge + 1) || Math.random() > 0.4) return false;
+          used.add(edge); used.add(edge + 1); return true;
+        });
+        if (!row.length && candidates.length) row.push(candidates[0]);
+        return row.sort((a, b) => a - b);
+      });
+      const destinations = names.map((_, start) => {
+        let position = start;
+        rungs.forEach(edges => {
+          if (edges.includes(position)) position++;
+          else if (edges.includes(position - 1)) position--;
+        });
+        return position;
+      });
+      const winningEnds = new Set(shuffle(names.map((_, i) => i)).slice(0, winnerCount));
+      const selected = new Set(destinations.flatMap((end, start) => winningEnds.has(end) ? [start] : []));
+      const height = top + rows * rowGap + 72;
+      const svg = svgElement("svg", { viewBox: `0 0 ${width} ${height}`, width, height, role: "img", "aria-label": "애니메이션 사다리타기" });
+      const background = svgElement("rect", { x: 0, y: 0, width, height, rx: 14, fill: "#0c1327" });
+      svg.append(background);
+      names.forEach((_, i) => svg.append(svgElement("line", { x1: x(i), y1: top, x2: x(i), y2: top + rows * rowGap, class: "rail" })));
+      rungs.forEach((edges, row) => edges.forEach(edge => {
+        const y = top + (row + 1) * rowGap;
+        svg.append(svgElement("line", { x1: x(edge), y1: y, x2: x(edge + 1), y2: y, class: "rung" }));
+      }));
+      const paths = names.map((name, start) => {
+        let position = start;
+        const points = [[x(start), top]];
+        rungs.forEach((edges, row) => {
+          const previous = position;
+          if (edges.includes(position)) position++;
+          else if (edges.includes(position - 1)) position--;
+          const y = top + (row + 1) * rowGap;
+          points.push([x(previous), y]);
+          if (position !== previous) points.push([x(position), y]);
+        });
+        points.push([x(position), top + rows * rowGap + 12]);
+        const distances = [0];
+        for (let i = 1; i < points.length; i++) {
+          distances.push(distances[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
+        }
+        const turns = [];
+        for (let i = 1; i < points.length - 1; i++) {
+          const before = points[i].map((value, axis) => value - points[i - 1][axis]);
+          const after = points[i + 1].map((value, axis) => value - points[i][axis]);
+          if (Math.abs(before[0] * after[1] - before[1] * after[0]) > 0.1) turns.push(distances[i]);
+        }
+        const color = trackColors[start];
+        const path = svgElement("path", { d: `M${points.map(point => point.join(",")).join(" L")}`, class: "trace", "data-start": start });
+        path.style.stroke = color.base;
+        path.style.color = color.base;
+        svg.append(path);
+        const shownName = name.length > 9 ? `${name.slice(0, 8)}…` : name;
+        const label = svgElement("text", { x: x(start), y: 35, class: "name" }, shownName);
+        label.style.fill = color.base;
+        label.append(svgElement("title", {}, name));
+        svg.append(label);
+        const outcome = svgElement("text", { x: x(position), y: height - 20, class: selected.has(start) ? "bottom-label winner" : "bottom-label" }, selected.has(start) ? "당첨!" : "아쉽다");
+        outcome.style.fill = color.base;
+        svg.append(outcome);
+        return { element: path, turns, color };
+      });
+      $("#ladder").replaceChildren(svg);
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const animations = paths.map(({ element, turns, color }, index) => {
+        const path = element;
+        const length = path.getTotalLength();
+        path.style.strokeDasharray = length;
+        path.style.strokeDashoffset = length;
+        if (reduced) { path.style.strokeDashoffset = "0"; return Promise.resolve(); }
+        const pause = 150;
+        const buffer = 10;
+        const weightedLength = length + turns.length * pause;
+        const frames = [{ offset: 0, strokeDashoffset: length, stroke: color.base }];
+        turns.forEach((turn, turnIndex) => {
+          const before = Math.max(0, turn - buffer);
+          const after = Math.min(length, turn + buffer);
+          const elapsedPause = turnIndex * pause;
+          frames.push({ offset: (before + elapsedPause) / weightedLength, strokeDashoffset: length - before, stroke: color.base });
+          frames.push({ offset: (turn + elapsedPause) / weightedLength, strokeDashoffset: length - turn, stroke: color.base });
+          frames.push({ offset: (turn + elapsedPause + pause / 2) / weightedLength, strokeDashoffset: length - turn, stroke: color.turn });
+          frames.push({ offset: (turn + elapsedPause + pause) / weightedLength, strokeDashoffset: length - turn, stroke: color.base });
+          frames.push({ offset: (after + elapsedPause + pause) / weightedLength, strokeDashoffset: length - after, stroke: color.base });
+        });
+        frames.push({ offset: 1, strokeDashoffset: 0, stroke: color.base });
+        const animation = path.animate(
+          frames,
+          { duration: 1200 + turns.length * pause, delay: index * 100, easing: "ease-in-out", fill: "forwards" }
+        );
+        return animation.finished.then(() => {
+          path.style.strokeDashoffset = "0";
+          animation.cancel();
+        });
+      });
+      await Promise.all(animations);
+      paths.forEach(({ element }, index) => { if (selected.has(index)) element.classList.add("winner"); });
+      return [...selected];
+    }
+    function readSelection() {
+      const names = $("#names").value.split(/\r?\n/).map(name => name.trim()).filter(Boolean);
+      const count = Number($("#count").value);
+      $("#message").textContent = "";
+      if (!names.length) { $("#message").textContent = "참가자 이름을 입력해 주세요."; return null; }
+      if (names.length > 12) { $("#message").textContent = "최대 12명까지 입력할 수 있어요."; return null; }
+      if (!Number.isInteger(count) || count < 1 || count > names.length) {
+        $("#message").textContent = `뽑을 인원은 1명부터 ${names.length}명까지 입력해 주세요.`;
+        return null;
+      }
+      return { names, count };
+    }
+    function setBusy(busy) {
+      document.querySelectorAll(".tab, #draw, #spin").forEach(button => { button.disabled = busy; });
+    }
+    function showWinners(selected) {
+      const list = $("#winners");
+      list.replaceChildren();
+      selected.forEach(({ name, index }) => {
+        const item = document.createElement("li");
+        item.textContent = name;
+        item.style.setProperty("--candidate-color", trackColors[index].base);
+        item.style.setProperty("--candidate-bg", `${trackColors[index].base}22`);
+        list.append(item);
+      });
+      const result = $("#result");
+      result.hidden = false;
+      showAmbientBackground();
+      requestAnimationFrame(() => result.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        block: "center"
+      }));
+      celebrate();
+    }
+    function switchMode(mode) {
+      hideAmbientBackground();
+      const isLadder = mode === "ladder";
+      $("#ladderMode").hidden = !isLadder;
+      $("#rouletteMode").hidden = isLadder;
+      $("#ladderTab").classList.toggle("active", isLadder);
+      $("#rouletteTab").classList.toggle("active", !isLadder);
+      $("#ladderTab").setAttribute("aria-selected", String(isLadder));
+      $("#rouletteTab").setAttribute("aria-selected", String(!isLadder));
+      $("#ladderTab").tabIndex = isLadder ? 0 : -1;
+      $("#rouletteTab").tabIndex = isLadder ? -1 : 0;
+      $("#stage").hidden = true;
+      $("#result").hidden = true;
+      $("#message").textContent = "";
+      updateWheelPreview();
+    }
+    $("#ladderTab").addEventListener("click", () => switchMode("ladder"));
+    $("#rouletteTab").addEventListener("click", () => switchMode("roulette"));
+    document.querySelectorAll(".tab").forEach((tab, index) => tab.addEventListener("keydown", event => {
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        const next = document.querySelectorAll(".tab")[1 - index];
+        next.focus();
+        next.click();
+      }
+    }));
+    function drawWheel(entries) {
+      const canvas = $("#rouletteCanvas");
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("이 브라우저는 룰렛 캔버스를 지원하지 않습니다.");
+      const center = canvas.width / 2;
+      const radius = center - 12;
+      const slice = (Math.PI * 2) / entries.length;
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      entries.forEach((entry, index) => {
+        const start = -Math.PI / 2 + index * slice;
+        const end = start + slice;
+        context.beginPath();
+        context.moveTo(center, center);
+        context.arc(center, center, radius, start, end);
+        context.closePath();
+        context.fillStyle = trackColors[entry.index].base;
+        context.fill();
+        context.strokeStyle = "#101629";
+        context.lineWidth = 3;
+        context.stroke();
+        context.save();
+        context.translate(center, center);
+        const middle = start + slice / 2;
+        context.rotate(middle);
+        context.translate(0, -radius * 0.68);
+        context.rotate(-middle);
+        context.fillStyle = "#101629";
+        context.font = '700 15px "Malangmalang", "말랑체", "Malang", "Malgun Gothic", system-ui, sans-serif';
+        context.textAlign = "center";
+        context.textBaseline = "middle";
+        const label = entry.name.length > 9 ? `${entry.name.slice(0, 8)}…` : entry.name;
+        context.fillText(label, 0, 0, radius * 0.9);
+        context.restore();
+      });
+      context.beginPath();
+      context.arc(center, center, 31, 0, Math.PI * 2);
+      context.fillStyle = "#101629";
+      context.fill();
+      context.strokeStyle = "#ffffffaa";
+      context.lineWidth = 3;
+      context.stroke();
+    }
+    function updateWheelPreview() {
+      const enteredNames = $("#names").value.split(/\r?\n/).map(name => name.trim()).filter(Boolean);
+      $("#participantCount").textContent = `${enteredNames.length}명`;
+      const names = enteredNames.slice(0, 12);
+      const entries = names.map((name, index) => ({ name, index }));
+      drawWheel(entries.length ? entries : [{ name: "참가자 입력", index: 0 }]);
+      $("#rouletteCanvas").style.transform = "rotate(0deg)";
+    }
+    async function runRoulette(names, count) {
+      const remaining = names.map((name, index) => ({ name, index }));
+      const selected = [];
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      for (let round = 0; round < count; round++) {
+        drawWheel(remaining);
+        const canvas = $("#rouletteCanvas");
+        canvas.style.transform = "rotate(0deg)";
+        $("#rouletteStatus").textContent = `룰렛 ${round + 1}/${count}회 · 돌리는 중...`;
+        const winnerIndex = Math.floor(Math.random() * remaining.length);
+        const slice = (Math.PI * 2) / remaining.length;
+        const stopAngle = (Math.PI * 2 - (winnerIndex + 0.5) * slice) % (Math.PI * 2);
+        if (reduced) {
+          canvas.style.transform = `rotate(${stopAngle}rad)`;
+        } else {
+          const target = (4 + Math.floor(Math.random() * 3)) * Math.PI * 2 + stopAngle;
+          const animation = canvas.animate(
+            [{ transform: "rotate(0rad)" }, { transform: `rotate(${target}rad)` }],
+            { duration: 3000 + Math.random() * 800, easing: "cubic-bezier(.12,.72,.16,1)", fill: "forwards" }
+          );
+          await animation.finished;
+          canvas.style.transform = `rotate(${target}rad)`;
+          animation.cancel();
+        }
+        selected.push(remaining.splice(winnerIndex, 1)[0]);
+        if (round < count - 1) {
+          $("#rouletteStatus").textContent = `${selected[round].name} 선정! 다음 차례를 돌립니다...`;
+          await wait(650);
+        }
+      }
+      $("#rouletteStatus").textContent = "룰렛 결과 공개!";
+      return selected;
+    }
+    $("#draw").addEventListener("click", async () => {
+      const selection = readSelection();
+      if (!selection) return;
+      const { names, count } = selection;
+      hideAmbientBackground();
+      $("#stage").hidden = true;
+      $("#result").hidden = true;
+      $("#winners").replaceChildren();
+      const button = $("#draw");
+      setBusy(true);
+      button.disabled = true;
+      $("#stage").hidden = false;
+      $("#countdown").textContent = "";
+      try {
+        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          for (const number of ["3", "2", "1", "출발!"]) {
+            $("#countdown").textContent = number;
+            await wait(550);
+          }
+        } else {
+          $("#countdown").textContent = "출발!";
+        }
+        $("#countdown").textContent = "사다리 타는 중";
+        const indexes = await runLadder(names, count);
+        showWinners(indexes.map(index => ({ name: names[index], index })));
+        $("#countdown").textContent = "결과 공개!";
+      } catch (error) {
+        console.error("사다리 애니메이션 실패:", error);
+        $("#stage").hidden = true;
+        $("#message").textContent = error instanceof Error ? `사다리 실행 중 오류: ${error.message}` : "사다리를 실행하지 못했어요. 다시 시도해 주세요.";
+      } finally {
+        setBusy(false);
+      }
+    });
+    $("#spin").addEventListener("click", async () => {
+      const selection = readSelection();
+      if (!selection) return;
+      hideAmbientBackground();
+      $("#stage").hidden = true;
+      $("#result").hidden = true;
+      $("#winners").replaceChildren();
+      setBusy(true);
+      try {
+        const selected = await runRoulette(selection.names, selection.count);
+        showWinners(selected);
+      } catch (error) {
+        console.error("룰렛 실행 실패:", error);
+        $("#message").textContent = error instanceof Error ? `룰렛 실행 중 오류: ${error.message}` : "룰렛을 실행하지 못했어요. 다시 시도해 주세요.";
+      } finally {
+        setBusy(false);
+      }
+    });
+    $("#names").addEventListener("input", updateWheelPreview);
+    updateWheelPreview();
+  </script>
+</body>
+</html>
